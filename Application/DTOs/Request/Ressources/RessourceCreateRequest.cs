@@ -15,7 +15,6 @@ namespace Application.DTOs.Request.Ressources
         [Required]
         public string Description { get; set; } = string.Empty;
 
-        [Required]
         public string FileUrl { get; set; } = string.Empty;
 
         public string ThumbnailUrl { get; set; } = string.Empty;

@@ -12,10 +12,10 @@ using System.Security.Claims;
 
 namespace API.Controllers.Account
 {
-    [Authorize] 
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class AccountController(IAccount accountService, IAuth authService) : ControllerBase
+    public class AccountController(IAccount accountService) : ControllerBase
     {
         private int UserId => int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
 
@@ -23,33 +23,27 @@ namespace API.Controllers.Account
         public async Task<ActionResult<UserResponseDTO>> GetProfile()
         {
             var profile = await accountService.GetProfileAsync(UserId);
-
             if (profile == null) return NotFound(new { Message = "Usuario no encontrado" });
 
             return Ok(profile);
         }
 
-        [HttpPut("Password")] 
-        public async Task<IActionResult> ChangePassword(ChangePasswordDTO request)
+        [HttpPut("UpdateProfile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateUserDTO request)
         {
-            var result = await authService.ChangePasswordAsync(UserId, request);
+            try
+            {
+                var result = await accountService.UpdateProfileAsync(UserId, request);
 
-            return result
-                ? Ok(new { Message = "Password updated successfully" })
-                : BadRequest(new { Message = "Old password incorrect or data mismatch" });
+                return result
+                    ? Ok(new { Message = "Perfil actualizado correctamente" })
+                    : BadRequest(new { Message = "No se pudo actualizar el perfil" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
         }
-
-        [HttpPut("UpdateProfile")] 
-        public async Task<IActionResult> UpdateProfile(UpdateUserDTO request)
-        {
-            var result = await accountService.UpdateProfileAsync(UserId, request);
-
-            return result
-                ? Ok(new { Message = "Perfil actualizado correctamente" })
-                : BadRequest(new { Message = "No se pudo actualizar el perfil" });
-        }
-
-       
 
         [HttpGet("Wallet")]
         public async Task<ActionResult<WalletResponse>> GetWallet()
@@ -61,5 +55,13 @@ namespace API.Controllers.Account
 
             return Ok(wallet);
         }
+
+        [HttpPatch("UpdateAvatar")]
+        public async Task<IActionResult> UpdateAvatar([FromBody] string avatarUrl)
+        {
+            var result = await accountService.UpdateAvatarUrlAsync(UserId, avatarUrl);
+            return result ? Ok() : BadRequest();
+        }
     }
 }
+

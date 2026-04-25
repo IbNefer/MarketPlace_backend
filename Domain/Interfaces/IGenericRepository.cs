@@ -9,6 +9,7 @@ namespace Domain.Interfaces
         Task<IEnumerable<TEntity>> GetAllAsync();
         Task<IEnumerable<TEntity>> GetAllWithIncludesAsync(params Expression<Func<TEntity, object>>[] includes);
         Task<IEnumerable<TEntity>> GetByFilterAsync(Expression<Func<TEntity, bool>> filter);
+        Task<IEnumerable<TEntity>> GetAllWithIncludesAsync(params string[] includes);
         Task<TEntity?> GetByIdAsync(object id);
         Task AddAsync(TEntity entity);
         void Update(TEntity entity); 

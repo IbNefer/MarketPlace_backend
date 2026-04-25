@@ -6,8 +6,10 @@ using Application.DTOs.Response.Users;
 using Application.DTOs.Response.Wallets;
 using AutoMapper;
 using Domain.Entity;
-using Domain.Interfaces;
-using Microsoft.EntityFrameworkCore;
+using Domain.Interfaces;using Microsoft.EntityFrameworkCore;
+using Org.BouncyCastle.Crypto.Generators;
+using BCrypt.Net;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace Application.Services.Account
 {
@@ -38,9 +40,20 @@ namespace Application.Services.Account
             if (user == null) return false;
 
             _mapper.Map(request, user);
-            user.UpdatedAt = DateTime.UtcNow;
 
+            if (!string.IsNullOrEmpty(request.CurrentPassword) && !string.IsNullOrEmpty(request.NewPassword))
+            {
+                bool isPasswordCorrect = BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash);
+
+                if (!isPasswordCorrect)
+                    throw new Exception("La contraseña actual no es correcta.");
+
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+            }
+
+            user.UpdatedAt = DateTime.UtcNow;
             _unitOfWork.Users.Update(user);
+
             return await _unitOfWork.SaveAsync() > 0;
         }
 
@@ -50,14 +63,13 @@ namespace Application.Services.Account
 
             if (wallet == null)
             {
-                wallet = new Wallet { UserId = userId, Balance = 0.0m }; 
+                wallet = new Wallet { UserId = userId, Balance = 0.0m };
                 await _unitOfWork.Wallets.AddAsync(wallet);
                 await _unitOfWork.SaveAsync();
             }
 
-          
             var userTransactions = await _unitOfWork.Transactions.GetQueryable()
-                .Include(t => t.Ressource) 
+                .Include(t => t.Ressource)
                 .Where(t => t.UserId == userId)
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
@@ -66,6 +78,18 @@ namespace Application.Services.Account
             response.Transactions = _mapper.Map<List<TransactionResponse>>(userTransactions);
 
             return response;
+        }
+
+        public async Task<bool> UpdateAvatarUrlAsync(int userId, string avatarUrl)
+        {
+            var user = await _unitOfWork.Users.GetByIdAsync(userId);
+            if (user == null) return false;
+
+            user.AvatarUrl = avatarUrl;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            _unitOfWork.Users.Update(user);
+            return await _unitOfWork.SaveAsync() > 0;
         }
     }
 }

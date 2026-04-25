@@ -37,6 +37,21 @@ namespace Infrastructure.Repository
             return await query.ToListAsync();
         }
 
+        public async Task<IEnumerable<TEntity>> GetAllWithIncludesAsync(params string[] includes)
+        {
+            IQueryable<TEntity> query = _dbSet;
+
+            if (includes != null)
+            {
+                foreach (var include in includes)
+                {
+                    query = query.Include(include);
+                }
+            }
+
+            return await query.ToListAsync();
+        }
+
         public async Task<IEnumerable<TEntity>> GetByFilterAsync(Expression<Func<TEntity, bool>> filter)
         {
             return await _dbSet.Where(filter).ToListAsync();

@@ -73,6 +73,8 @@ namespace Application.Services.Ressource
                     .ToListAsync();
             }
 
+
+            
             var query = _unitOfWork.Ressources.GetQueryable() 
                 .Include(r => r.subject)
                 .Include(r => r.Status)
@@ -86,6 +88,10 @@ namespace Application.Services.Ressource
                 query = query.Where(r => !purchasedIds.Contains(r.id));
             }
 
+            if (filter.SubjectIds != null && filter.SubjectIds.Any())
+                query = query.Where(r => filter.SubjectIds.Contains(r.SubjectId));
+            else if (filter.SubjectId.HasValue)
+                query = query.Where(r => r.SubjectId == filter.SubjectId.Value);
 
             query = query.Where(r => r.StatusId == 2);
 

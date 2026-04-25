@@ -128,15 +128,11 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(options => {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "MarketPlace API v1");
-        options.RoutePrefix = string.Empty;
-    });
-}
+app.UseSwagger();
+app.UseSwaggerUI(options => {
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "MarketPlace API v1");
+    options.RoutePrefix = string.Empty; // Esto hace que cargue en la raíz
+});
 
 app.UseHttpsRedirection();
 
